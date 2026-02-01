@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ไม้ขีด | ระบบรายงานภัยสิ่งแวดล้อมอัจฉริยะ</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet Heatmap -->
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+  <!-- Style -->
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="store_styles.css" />
+  <link rel="stylesheet" href="extended_styles.css" />
+</head>
+<body>
+
+  <!-- ================= LOGIN SCREEN ================= -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-container">
+      <div class="login-particles">
+        <span class="lp lp1">🔥</span>
+        <span class="lp lp2">🍃</span>
+        <span class="lp lp3">💨</span>
+        <span class="lp lp4">🌿</span>
+        <span class="lp lp5">🔥</span>
+        <span class="lp lp6">🍃</span>
+      </div>
+
+      <div class="login-content">
+        <div class="login-logo">
+          <img src="logo.jpg" alt="ไม้ขีด logo" class="login-fire" />
+        </div>
+
+        <h1 class="login-title">ไม้ขีด</h1>
+        <p class="login-subtitle">ระบบรายงานภัยสิ่งแวดล้อมอัจฉริยะ<br>🤖 AI + 👥 ชุมชน</p>
+
+        <div id="loginStep" class="login-form">
+          <div class="login-input-wrap">
+            <span class="login-input-icon">📱</span>
+            <input type="tel" id="phoneInput" class="login-input" placeholder="เบอร์โทรศัพท์" maxlength="10" />
+          </div>
+          <div id="phoneError" class="login-error" style="display:none;">กรุณากรอกเบอร์โทรที่ถูกต้อง</div>
+
+          <div class="login-input-wrap" style="margin-top: 15px;">
+            <span class="login-input-icon">✉️</span>
+            <input type="email" id="emailInput" class="login-input" placeholder="อีเมล (รับรหัส OTP)" />
+          </div>
+          <div id="emailError" class="login-error" style="display:none;">กรุณากรอกอีเมลที่ถูกต้อง</div>
+
+          <button class="login-btn" onclick="sendOTP()">
+            <span class="login-btn-text">ส่งรหัส OTP</span>
+            <span class="login-btn-arrow">→</span>
+          </button>
+        </div>
+
+        <div id="otpStep" class="login-form" style="display:none;">
+          <p class="otp-sent-msg">📩 ส่งรหัส 6 หลักไปที่<br><strong id="maskedEmail"></strong></p>
+          <div class="otp-inputs">
+            <input type="text" maxlength="1" class="otp-digit" id="otp1" />
+            <input type="text" maxlength="1" class="otp-digit" id="otp2" />
+            <input type="text" maxlength="1" class="otp-digit" id="otp3" />
+            <input type="text" maxlength="1" class="otp-digit" id="otp4" />
+            <input type="text" maxlength="1" class="otp-digit" id="otp5" />
+            <input type="text" maxlength="1" class="otp-digit" id="otp6" />
+          </div>
+          <div id="otpError" class="login-error" style="display:none;">รหัส OTP ไม่ถูกต้อง</div>
+          <button class="login-btn" onclick="verifyOTP()">
+            <span class="login-btn-text">ยืนยันรหัส</span>
+            <span class="login-btn-check">✓</span>
+          </button>
+          <button class="resend-btn" onclick="resendOTP()">
+            <span class="resend-icon">🔄</span>
+            <span id="resendText">ส่งรหัสใหม่</span>
+            <span id="resendTimer" style="display:none;"></span>
+          </button>
+          <button class="back-btn" onclick="backToLogin()">← แก้ไขข้อมูล</button>
+        </div>
+
+        <div id="returnHint" class="return-hint" style="display:none;">
+          <span class="return-hint-icon">👋</span>
+          <span class="return-hint-text">สวัสดี <strong id="returnPhone"></strong></span>
+          <button class="return-hint-btn" onclick="handleQuickLogin()">เข้า →</button>
+        </div>
+
+        <p class="login-footer-text">🤖 AI + 👥 ชุมชน = 💪 ระบบอัจฉริยะ</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP ================= -->
+  <div id="appRoot" class="app-root" style="display:none;">
+    <header class="top-bar">
+      <div class="header-content">
+        <div class="logo-section">
+          <img src="logo.jpg" alt="ไม้ขีด" class="logo-icon" />
+          <h1 class="app-title">ไม้ขีด</h1>
+        </div>
+        <div class="header-right">
+          <div class="stats-row">
+            <div class="stat-card tokens" onclick="openStoreModal()" style="cursor:pointer;">
+              <span class="stat-icon">🪙</span>
+              <div class="stat-content">
+                <span class="stat-label">โทเค็น</span>
+                <span id="token" class="stat-value">0</span>
+              </div>
+            </div>
+            <div class="stat-card missions">
+              <span class="stat-icon">🎯</span>
+              <div class="stat-content">
+                <span class="stat-label">ภารกิจ</span>
+                <span id="missionCount" class="stat-value">0</span>
+              </div>
+            </div>
+          </div>
+          <div class="user-badge">
+            <span class="user-avatar">📱</span>
+            <span id="userPhoneDisplay" class="user-name">08X-XXX-XXXX</span>
+            <button class="logout-btn" onclick="handleLogout()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="hero-section">
+      <div class="hero-content">
+        <div class="impact-visual">
+          <div class="fire-circle"><div class="fire-inner">🔥</div></div>
+          <div class="smoke-particles">
+            <span class="particle p1">💨</span>
+            <span class="particle p2">💨</span>
+            <span class="particle p3">💨</span>
+          </div>
+        </div>
+
+        <h2 class="hero-title">
+          <span class="title-line">ระบบรายงานภัยอัจฉริยะ</span>
+          <span class="title-highlight">AI + ชุมชน ตรวจสอบร่วมกัน</span>
+        </h2>
+
+        <p class="hero-description">
+          🤖 AI วิเคราะห์รูปภาพอัตโนมัติ<br>
+          ✅ ชุมชนช่วยยืนยันความถูกต้อง<br>
+          🔥 Heatmap แสดงพื้นที่เสี่ยง
+        </p>
+
+        <button class="cta-button" onclick="openModal()">
+          <span class="btn-icon">🔥</span>
+          <span class="btn-text">แจ้งเหตุทันที</span>
+          <span class="btn-arrow">→</span>
+        </button>
+
+        <div class="quick-stats">
+          <div class="quick-stat">
+            <div class="qs-number" id="totalReports">0</div>
+            <div class="qs-label">รายงานทั้งหมด</div>
+          </div>
+          <div class="divider"></div>
+          <div class="quick-stat">
+            <div class="qs-number" id="verifiedReports">0</div>
+            <div class="qs-label">ยืนยันแล้ว</div>
+          </div>
+          <div class="divider"></div>
+          <div class="quick-stat">
+            <div class="qs-number" id="accuracyRate">0%</div>
+            <div class="qs-label">ความแม่นยำ AI</div>
+          </div>
+        </div>
+
+        <div class="action-buttons">
+          <button class="action-btn" id="heatmapBtn" onclick="toggleHeatmap()">
+            <span class="btn-icon">🔥</span>
+            <span class="btn-text">Heatmap</span>
+          </button>
+          <button class="action-btn" onclick="openVerifyModal()">
+            <span class="btn-icon">✅</span>
+            <span class="btn-text">ยืนยันรายงาน</span>
+            <span class="badge" id="pendingBadge" style="display:none;">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="info-cards">
+        <div class="info-card card-1">
+          <div class="card-icon">🤖</div>
+          <h3>AI คัดกรอง</h3>
+          <p>วิเคราะห์รูปอัตโนมัติ ลดรายงานปลอม</p>
+        </div>
+        <div class="info-card card-2">
+          <div class="card-icon">✅</div>
+          <h3>ชุมชนยืนยัน</h3>
+          <p>ช่วยกันตรวจสอบ รับโทเค็นเพิ่ม</p>
+        </div>
+        <div class="info-card card-3">
+          <div class="card-icon">🔥</div>
+          <h3>Heatmap</h3>
+          <p>มองเห็นพื้นที่เสี่ยงชัดเจน</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- STORE MODAL -->
+    <div id="storeModal" class="modal">
+      <div class="modal-backdrop" onclick="closeStoreModal()"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title"><span class="modal-icon">🏪</span> ร้านค้าแลกของรางวัล</h2>
+          <button class="modal-close" onclick="closeStoreModal()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="store-balance">
+            <span>โทเค็นของคุณ:</span>
+            <strong id="storeTokenBalance" style="color:var(--primary);">0</strong>
+            <span>🪙</span>
+          </div>
+          <div class="store-items">
+            <div class="store-item" onclick="redeemItem(50, 'ส่วนลดค่าไฟ 20 บาท')">
+              <div class="item-icon">⚡</div>
+              <div class="item-details">
+                <div class="item-name">ส่วนลดค่าไฟ 20 บาท</div>
+                <div class="item-desc">ใช้ลดค่าไฟฟ้าในบิลถัดไป</div>
+              </div>
+              <div class="item-price">50 🪙</div>
+            </div>
+            <div class="store-item" onclick="redeemItem(100, 'บัตรของขวัญ 50 บาท')">
+              <div class="item-icon">🎁</div>
+              <div class="item-details">
+                <div class="item-name">บัตรของขวัญ 50 บาท</div>
+                <div class="item-desc">สำหรับซื้อสินค้าในร้านสะดวกซื้อ</div>
+              </div>
+              <div class="item-price">100 🪙</div>
+            </div>
+            <div class="store-item" onclick="redeemItem(200, 'ปลูกต้นไม้ 1 ต้น')">
+              <div class="item-icon">🌳</div>
+              <div class="item-details">
+                <div class="item-name">ปลูกต้นไม้ 1 ต้น</div>
+                <div class="item-desc">ร่วมปลูกป่าในชื่อของคุณ</div>
+              </div>
+              <div class="item-price">200 🪙</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORT MODAL -->
+    <div id="modal" class="modal">
+      <div class="modal-backdrop" onclick="closeModal()"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title"><span class="modal-icon">🔥</span> แจ้งจุดเผา / ควัน</h2>
+          <button class="modal-close" onclick="closeModal()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">ประเภทเหตุการณ์</label>
+            <div class="event-types">
+              <label class="event-type-card">
+                <input type="radio" name="type" value="เผาขยะ" checked />
+                <div class="event-card-content">
+                  <span class="event-icon">🔥</span>
+                  <span class="event-name">เผาขยะ</span>
+                </div>
+              </label>
+              <label class="event-type-card">
+                <input type="radio" name="type" value="ไฟป่า" />
+                <div class="event-card-content">
+                  <span class="event-icon">🌲</span>
+                  <span class="event-name">ไฟป่า</span>
+                </div>
+              </label>
+              <label class="event-type-card">
+                <input type="radio" name="type" value="ควันดำรถ" />
+                <div class="event-card-content">
+                  <span class="event-icon">🚌</span>
+                  <span class="event-name">ควันรถ</span>
+                </div>
+              </label>
+              <label class="event-type-card">
+                <input type="radio" name="type" value="โรงงาน" />
+                <div class="event-card-content">
+                  <span class="event-icon">🏭</span>
+                  <span class="event-name">โรงงาน</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">
+              รูปภาพจุดเกิดเหตุ (จำเป็น - สำหรับ AI วิเคราะห์)
+              <span class="label-hint" style="display:block; margin-top:4px; font-size:12px; color:var(--text-muted);">
+                💡 ต้องตั้งค่า API Key ใน app.js ก่อนใช้งาน
+              </span>
+            </label>
+            <div class="image-upload-container">
+              <input type="file" id="incidentImage" accept="image/*" style="display:none;" onchange="handleImageUpload(this)">
+              <div class="image-preview-wrapper" onclick="document.getElementById('incidentImage').click()">
+                <div id="imagePlaceholder" class="image-placeholder">
+                  <span class="upload-icon">📷</span>
+                  <span class="upload-text">แตะเพื่อถ่ายรูป / เลือกรูป</span>
+                </div>
+                <img id="previewImage" class="preview-image" style="display:none;" />
+                <button id="removeImageBtn" class="remove-image-btn" style="display:none;" onclick="removeImage(event)">✕</button>
+              </div>
+
+              <div id="aiScreeningSection" class="ai-screening-section">
+                <div id="aiLoadingState" class="ai-status-loading">
+                  <div class="ai-spinner"></div>
+                  <span>🤖 AI กำลังวิเคราะห์รูปภาพ...</span>
+                </div>
+                <div id="aiResultState" class="ai-result" style="display:none;">
+                  <span id="aiResultIcon" class="ai-result-icon">✅</span>
+                  <div class="ai-result-content">
+                    <div id="aiResultTitle" class="ai-result-title"></div>
+                    <div id="aiResultDetail" class="ai-result-detail"></div>
+                    <span id="aiConfidence" class="ai-confidence"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">
+              <span>ตำแหน่งที่เกิดเหตุ</span>
+              <span class="label-hint">ลากหมุดเพื่อปรับตำแหน่ง</span>
+            </label>
+            <div class="map-container">
+              <div id="map"></div>
+              <div class="map-overlay-info">
+                <span class="gps-icon">📍</span>
+                <span id="gpsDisplay" class="gps-text">กำลังดึงตำแหน่ง…</span>
+              </div>
+              <div id="heatmapLegend" class="heatmap-legend">
+                <div class="legend-title">🔥 ความหนาแน่นรายงาน</div>
+                <div class="legend-gradient"><div class="gradient-bar"></div></div>
+                <div class="legend-labels">
+                  <span>น้อย</span><span>ปานกลาง</span><span>มาก</span>
+                </div>
+              </div>
+            </div>
+            <button id="openMapBtn" class="map-link-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              เปิดใน Google Maps
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-secondary" onclick="closeModal()">ยกเลิก</button>
+          <button class="btn-primary" id="submitBtn" onclick="submitMission()" disabled>
+            <span>ส่งรายงาน</span>
+            <span class="btn-shimmer"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VERIFICATION MODAL -->
+    <div id="verifyModal" class="modal">
+      <div class="modal-backdrop" onclick="closeVerifyModal()"></div>
+      <div class="modal-content verify-modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title"><span class="modal-icon">✅</span> ยืนยันรายงานจากชุมชน</h2>
+          <button class="modal-close" onclick="closeVerifyModal()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="verify-info">
+            <span class="verify-info-icon">💡</span>
+            <p class="verify-info-text">
+              ช่วยยืนยันรายงานที่ผ่านการตรวจจาก AI แล้ว<br>
+              <strong>รับ 5 โทเค็น</strong> ทุกครั้งที่ยืนยัน
+            </p>
+          </div>
+          <div id="pendingReportsList" class="pending-reports-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="successToast" class="toast">
+      <div class="toast-content">
+        <span class="toast-icon">✅</span>
+        <div class="toast-text">
+          <div class="toast-title">สำเร็จ!</div>
+          <div class="toast-message">คุณได้รับ <span id="toastReward">0</span> โทเค็น</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
